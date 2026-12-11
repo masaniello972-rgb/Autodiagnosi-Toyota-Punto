@@ -2,7 +2,9 @@
 <html lang="it" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22AutoDiag%20OpenGarage%22%2C%22short_name%22%3A%22AutoDiag%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b0f17%22%2C%22theme_color%22%3A%22%230b0f17%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%253D%2527http%253A%252F%252Fwww.w3.org%252F2000%252Fsvg%2527%2520viewBox%253D%25270%25200%2520100%2520100%2527%253E%253Crect%2520width%253D%2527100%2527%2520height%253D%2527100%2527%2520rx%253D%252720%2527%2520fill%253D%2527%2523f59e0b%2527%252F%253E%253Ctext%2520x%253D%252750%2527%2520y%253D%252768%2527%2520font-size%253D%252752%2527%2520text-anchor%253D%2527middle%2527%2520font-family%253D%2527sans-serif%2527%2520font-weight%253D%2527bold%2527%253E%25F0%259F%2594%25A7%253C%252Ftext%253E%253C%252Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>AutoDiag OpenGarage — Diagnostica & Officina Open-Source</title>
   <meta name="description" content="Applicazione web open-source per meccanici ed elettrauti. Schede tecniche, codici OBD2, coppie di serraggio e manutenzione per Toyota Aygo X 1.0 MT (2022) e Fiat Punto 1.2 Street (2016)." />
   <meta name="theme-color" content="#0b0f17" />
@@ -52,6 +54,14 @@
     ::-webkit-scrollbar-thumb { background: #263247; border-radius: 3px; }
     .code-font { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
     .tab-active { background-color: #f59e0b; color: #0b0f17; font-weight: 700; }
+    /* Accessibilità: focus sempre visibile, anche con tastiera */
+    :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; border-radius: 6px; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    mark { background: #f59e0b; color: #0b0f17; border-radius: 3px; padding: 0 1px; font-weight: 700; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    #toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%) translateY(20px); z-index: 100; background: #f59e0b; color: #0b0f17; font-weight: 700; font-size: 0.8rem; padding: 0.6rem 1rem; border-radius: 9999px; box-shadow: 0 8px 24px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-amber-500 selection:text-slate-950">
@@ -75,7 +85,7 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button onclick="openInstallModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-400 flex items-center gap-1.5 transition">
+        <button onclick="openInstallModal()" aria-label="Apri la guida per installare l'app nella schermata Home" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-400 flex items-center gap-1.5 transition">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></svg>
           <span>Salva su Home</span>
         </button>
@@ -89,16 +99,16 @@
     <!-- SELETTORE VEICOLO -->
     <section aria-label="Seleziona Veicolo">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <button id="btn-veh-aygo" onclick="selectVehicle('aygo')" class="vehicle-card text-left p-3.5 rounded-xl border-2 border-amber-500 bg-slate-900/90 transition shadow-md">
+        <button id="btn-veh-aygo" onclick="selectVehicle('aygo')" aria-pressed="true" class="vehicle-card text-left p-3.5 rounded-xl border-2 border-amber-500 bg-slate-900/90 transition shadow-md">
           <div class="flex items-center justify-between">
-            <span id="card-km-aygo" class="text-[11px] font-bold uppercase tracking-wider text-amber-400">09/2022 • 25.000 km</span>
+            <span id="card-km-aygo" class="text-[11px] font-bold uppercase tracking-wider text-amber-400">09/2022 • 26.487 km</span>
             <span class="code-font text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">1KR-FE</span>
           </div>
           <h2 class="font-bold text-white text-base mt-1">Toyota Aygo X 1.0 MT</h2>
           <p class="text-xs text-slate-400 mt-0.5">72 CV (53 kW) • Cambio Manuale C554</p>
         </button>
 
-        <button id="btn-veh-punto" onclick="selectVehicle('punto')" class="vehicle-card text-left p-3.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-slate-700 transition">
+        <button id="btn-veh-punto" onclick="selectVehicle('punto')" aria-pressed="false" class="vehicle-card text-left p-3.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-slate-700 transition">
           <div class="flex items-center justify-between">
             <span id="card-km-punto" class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">07/2016 • 207.000 km</span>
             <span class="code-font text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">169A4000</span>
@@ -107,7 +117,7 @@
           <p class="text-xs text-slate-400 mt-0.5">69 CV (51 kW) • 8V FIRE • Dualdrive</p>
         </button>
 
-        <button id="btn-veh-obd" onclick="selectVehicle('obd')" class="vehicle-card text-left p-3.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-slate-700 transition">
+        <button id="btn-veh-obd" onclick="selectVehicle('obd')" aria-pressed="false" class="vehicle-card text-left p-3.5 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-slate-700 transition">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Universale • EOBD</span>
             <span class="code-font text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">P / C / B / U</span>
@@ -126,35 +136,37 @@
     <!-- BARRA DI RICERCA E FILTRI -->
     <section class="space-y-3">
       <div class="relative">
+        <label for="searchInput" class="sr-only">Cerca sintomo, codice OBD2, fusibile o coppia di serraggio</label>
         <input
-          type="text"
+          type="search"
           id="searchInput"
           oninput="renderCurrentTab()"
+          aria-label="Cerca sintomo, codice OBD2, fusibile o coppia di serraggio"
           placeholder="Cerca sintomo, codice OBD2 (es. P0420, C1002), fusibile, coppia serraggio..."
           class="w-full bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl pl-10 pr-10 py-3 text-sm text-white placeholder-slate-400 outline-none transition"
         />
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 absolute left-3 top-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-3 top-3 text-slate-400 hover:text-white text-xs bg-slate-800 px-2 py-1 rounded">Cancella</button>
+        <button onclick="clearSearch()" id="clearSearchBtn" aria-label="Cancella ricerca" class="hidden absolute right-3 top-3 text-slate-300 hover:text-white text-xs bg-slate-800 px-2 py-1 rounded">Cancella</button>
       </div>
 
       <!-- NAVIGAZIONE TAB -->
-      <div class="flex overflow-x-auto gap-1.5 pb-1 no-scrollbar">
-        <button onclick="selectTab('faults')" id="tab-faults" class="tab-btn tab-active px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
+      <div class="flex overflow-x-auto gap-1.5 pb-1 no-scrollbar" role="tablist" aria-label="Sezioni dell'app">
+        <button onclick="selectTab('faults')" id="tab-faults" role="tab" aria-selected="true" class="tab-btn tab-active px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
           Difetti &amp; Soluzioni
         </button>
-        <button onclick="selectTab('maintenance')" id="tab-maintenance" class="tab-btn bg-slate-900 text-slate-300 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
+        <button onclick="selectTab('maintenance')" id="tab-maintenance" role="tab" aria-selected="false" class="tab-btn bg-slate-900 text-slate-300 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
           Manutenzione &amp; Checklist
         </button>
-        <button onclick="selectTab('torque')" id="tab-torque" class="tab-btn bg-slate-900 text-slate-300 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
+        <button onclick="selectTab('torque')" id="tab-torque" role="tab" aria-selected="false" class="tab-btn bg-slate-900 text-slate-300 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
           Coppie Serraggio &amp; Fluidi
         </button>
-        <button onclick="selectTab('electrical')" id="tab-electrical" class="tab-btn bg-slate-900 text-slate-300 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
+        <button onclick="selectTab('electrical')" id="tab-electrical" role="tab" aria-selected="false" class="tab-btn bg-slate-900 text-slate-300 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
           Elettrauto &amp; Fusibili
         </button>
-        <button onclick="selectTab('logbook')" id="tab-logbook" class="tab-btn bg-slate-900 text-slate-300 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
+        <button onclick="selectTab('logbook')" id="tab-logbook" role="tab" aria-selected="false" class="tab-btn bg-slate-900 text-slate-300 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
           Registro Officina
         </button>
-        <button onclick="selectTab('opensource')" id="tab-opensource" class="tab-btn bg-slate-900 text-emerald-400 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
+        <button onclick="selectTab('opensource')" id="tab-opensource" role="tab" aria-selected="false" class="tab-btn bg-slate-900 text-emerald-400 border border-slate-800 px-3.5 py-2 rounded-lg text-xs whitespace-nowrap transition">
           Open-Source &amp; Codice
         </button>
       </div>
@@ -167,12 +179,18 @@
 
   </main>
 
+  <footer class="max-w-5xl mx-auto px-4 pb-6">
+    <p class="text-center text-[11px] text-slate-500">AutoDiag OpenGarage — versione migliorata (accessibilità, ricerca, scadenze, registro con import/export). I dati tecnici sono quelli originali del file: verifica sempre sul manuale d'officina prima di intervenire.</p>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
   <!-- MODAL AGGIORNA CHILOMETRAGGIO -->
-  <div id="kmModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="kmModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="kmModalTitle">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <h3 id="kmModalTitle" class="font-bold text-white text-base">Aggiorna Chilometraggio</h3>
-        <button onclick="closeKmModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+        <button onclick="closeKmModal()" aria-label="Chiudi" class="text-slate-300 hover:text-white p-1">✕</button>
       </div>
       <form onsubmit="saveNewKm(event)" class="space-y-3">
         <div>
@@ -192,13 +210,17 @@
   </div>
 
   <!-- MODAL GUIDA SALVATAGGIO SU HOME -->
-  <div id="installModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="installModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Guida installazione nella schermata Home">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <h3 class="font-bold text-white text-base">Installa App nella Schermata Home</h3>
-        <button onclick="closeInstallModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+        <button onclick="closeInstallModal()" aria-label="Chiudi" class="text-slate-300 hover:text-white p-1">✕</button>
       </div>
       <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <p class="font-bold text-amber-400 mb-1">Importante su iPhone:</p>
+          <p>Apri la pagina <strong>in Safari</strong>. Se il link si è aperto dentro un'altra app (Muse, WhatsApp, ecc.), tocca Condividi e scegli <strong>Apri in Safari</strong> prima di procedere: la voce "Aggiungi alla schermata Home" esiste solo in Safari.</p>
+        </div>
         <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
           <p class="font-bold text-amber-400 mb-1">Su iPhone / iPad (iOS Safari):</p>
           <ol class="list-decimal list-inside space-y-1">
@@ -224,6 +246,53 @@
 
   <script>
     // =========================================================================
+    // SICUREZZA / ACCESSIBILITÀ (nuovo)
+    // =========================================================================
+    // Tutti i testi inseriti con innerHTML passano da escapeHtml: i dati del
+    // registro e il termine cercato sono input dell'utente e non devono mai
+    // essere interpretati come HTML (stored XSS).
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    // Evidenzia il termine cercato nel testo (dopo l'escape, quindi sicuro).
+    function highlight(text, q) {
+      const safe = escapeHtml(text);
+      if (!q) return safe;
+      return safe.replace(new RegExp('(' + escapeRegExp(q) + ')', 'gi'), '<mark>$1</mark>');
+    }
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+      }
+      showToast((label || 'Copiato') + ': ' + text);
+    }
+    // Lettura sicura da localStorage: se i dati salvati sono corrotti non
+    // si blocca più l'intera app, si torna ai valori di default.
+    function loadJSON(key, fallback) {
+      try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v ?? fallback; }
+      catch (e) { return fallback; }
+    }
+    function saveJSON(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+
+    // =========================================================================
     // GESTIONE CHILOMETRAGGIO DINAMICO SALVATO IN LOCALE
     // =========================================================================
     const DEFAULT_KM = {
@@ -231,7 +300,7 @@
       punto: 207000
     };
 
-    let vehicleKm = JSON.parse(localStorage.getItem('autodiag_km') || 'null') || { ...DEFAULT_KM };
+    let vehicleKm = loadJSON('autodiag_km', { ...DEFAULT_KM });
 
     function formatKm(num) {
       return Number(num).toLocaleString('it-IT') + ' km';
@@ -262,7 +331,7 @@
       const val = parseInt(document.getElementById('newKmInput').value, 10);
       if (isNaN(val) || val < 0) return;
       vehicleKm[currentVehicle] = val;
-      localStorage.setItem('autodiag_km', JSON.stringify(vehicleKm));
+      saveJSON('autodiag_km', vehicleKm);
       updateVehicleCardsKm();
       renderSpecsBanner();
       renderCurrentTab();
@@ -589,13 +658,32 @@
       ]
     };
 
+    // Intervalli in km già presenti nel file (MAINTENANCE_DB): usati SOLO per
+    // calcolare la prossima scadenza. Voci "Controllo Prioritario" e
+    // "Ispezione Telaio" non hanno un intervallo in km nel file e restano
+    // senza scadenza calcolata (mostrate come prioritarie, non inventate).
+    const MAINT_KM = {
+      'aygo-1': 15000, 'aygo-2': 15000, 'aygo-3': 30000, 'aygo-4': 60000,
+      'aygo-5': 75000, 'aygo-6': 150000,
+      'punto-4': 15000, 'punto-5': 30000, 'punto-6': 80000
+    };
+    function nextDueKm(itemId, km) {
+      const interval = MAINT_KM[itemId];
+      if (!interval) return null;
+      if (itemId === 'aygo-6' && km >= 150000) {
+        // "150.000 km (poi ogni 75k)": dopo i 150.000 km, ogni 75.000 km.
+        return Math.floor(km / 75000) * 75000 + 75000;
+      }
+      return Math.floor(km / interval) * interval + interval;
+    }
+
     // =========================================================================
     // STATO APPLICAZIONE
     // =========================================================================
     let currentVehicle = 'aygo';
     let currentTab = 'faults';
-    let completedChecks = JSON.parse(localStorage.getItem('autodiag_checks') || '{}');
-    let workshopLogs = JSON.parse(localStorage.getItem('autodiag_logs') || '[]');
+    let completedChecks = loadJSON('autodiag_checks', {});
+    let workshopLogs = loadJSON('autodiag_logs', []);
 
     function selectVehicle(veh) {
       currentVehicle = veh;
@@ -603,7 +691,9 @@
         el.classList.remove('border-2', 'border-amber-500', 'bg-slate-900/90', 'shadow-md');
         el.classList.add('border', 'border-slate-800', 'bg-slate-900/50');
       });
+      document.querySelectorAll('.vehicle-card').forEach(el => el.setAttribute('aria-pressed', 'false'));
       const activeBtn = document.getElementById('btn-veh-' + veh);
+      activeBtn.setAttribute('aria-pressed', 'true');
       activeBtn.classList.remove('border', 'border-slate-800', 'bg-slate-900/50');
       activeBtn.classList.add('border-2', 'border-amber-500', 'bg-slate-900/90', 'shadow-md');
 
@@ -617,7 +707,9 @@
         btn.classList.remove('tab-active');
         btn.classList.add('bg-slate-900', 'border', 'border-slate-800');
       });
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.setAttribute('aria-selected', 'false'));
       const activeTab = document.getElementById('tab-' + tab);
+      activeTab.setAttribute('aria-selected', 'true');
       activeTab.classList.remove('bg-slate-900', 'border', 'border-slate-800');
       activeTab.classList.add('tab-active');
 
@@ -691,7 +783,7 @@
       else if (currentTab === 'maintenance') renderMaintenance(container, q);
       else if (currentTab === 'torque') renderTorque(container, q);
       else if (currentTab === 'electrical') renderElectrical(container, q);
-      else if (currentTab === 'logbook') renderLogbook(container);
+      else if (currentTab === 'logbook') renderLogbook(container, q);
       else if (currentTab === 'opensource') renderOpenSource(container);
     }
 
@@ -708,11 +800,16 @@
       }
 
       if (items.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center bg-slate-900 rounded-xl border border-slate-800 text-sm text-slate-400">Nessun guasto trovato per "${q}". Prova con un altro termine o codice OBD2.</div>`;
+        container.innerHTML = `<div class="p-6 text-center bg-slate-900 rounded-xl border border-slate-800 text-sm text-slate-300 space-y-3">
+          <p>Nessun guasto trovato per &quot;${escapeHtml(q)}&quot;.</p>
+          <p class="text-slate-400">Prova con un altro termine, un codice OBD2 (es. P0420, C1002) o un sintomo diverso.</p>
+          <button onclick="clearSearch()" class="px-3 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">Cancella ricerca</button>
+        </div>`;
         return;
       }
+      const countHtml = q ? `<p role="status" class="text-xs text-slate-300 px-1">${items.length} ${items.length === 1 ? 'risultato' : 'risultati'} per &quot;${escapeHtml(q)}&quot; — tocca un codice per copiarlo</p>` : '';
 
-      container.innerHTML = items.map(f => {
+      container.innerHTML = countHtml + items.map(f => {
         const badgeColor = f.severity === 'Alto'
           ? 'bg-red-500/15 text-red-400 border-red-500/30'
           : f.severity === 'Medio'
@@ -725,29 +822,29 @@
           <article class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 hover:border-slate-700 transition">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="code-font font-bold text-xs px-2.5 py-1 rounded-md bg-slate-800 text-amber-400 border border-slate-700">${f.code}</span>
+                <button type="button" data-copy="${escapeHtml(f.code)}" onclick="copyText(this.dataset.copy, 'Codice copiato')" aria-label="Copia codice ${escapeHtml(f.code)}" title="Tocca per copiare il codice" class="code-font font-bold text-xs px-2.5 py-1 rounded-md bg-slate-800 text-amber-400 border border-slate-700 hover:border-amber-500 transition">${highlight(f.code, q)}</button>
                 <span class="text-xs text-slate-400 font-medium">${f.system}</span>
                 ${q ? `<span class="text-[11px] px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">${vehBadge}</span>` : ''}
               </div>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded border ${badgeColor}">Criticità: ${f.severity}</span>
             </div>
 
-            <h4 class="font-bold text-white text-sm sm:text-base">${f.title}</h4>
+            <h4 class="font-bold text-white text-sm sm:text-base">${highlight(f.title, q)}</h4>
 
             <div class="text-xs text-slate-300 bg-slate-950/60 p-3 rounded-lg border border-slate-800/80">
-              <strong class="text-slate-200">Sintomi rilevati:</strong> ${f.symptoms}
+              <strong class="text-slate-200">Sintomi rilevati:</strong> ${highlight(f.symptoms, q)}
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div class="bg-slate-950/40 p-3 rounded-lg border border-slate-800">
                 <p class="font-bold text-amber-400 mb-1.5">Cause Probabili:</p>
                 <ul class="list-disc list-inside space-y-1 text-slate-300">
-                  ${f.causes.map(c => `<li>${c}</li>`).join('')}
+                  ${f.causes.map(c => `<li>${highlight(c, q)}</li>`).join('')}
                 </ul>
               </div>
               <div class="bg-emerald-950/20 p-3 rounded-lg border border-emerald-800/40">
                 <p class="font-bold text-emerald-400 mb-1.5">Procedura di Riparazione:</p>
-                <p class="text-slate-200 whitespace-pre-line leading-relaxed">${f.solution}</p>
+                <p class="text-slate-200 whitespace-pre-line leading-relaxed">${highlight(f.solution, q)}</p>
               </div>
             </div>
           </article>
@@ -757,7 +854,7 @@
 
     function toggleCheck(id) {
       completedChecks[id] = !completedChecks[id];
-      localStorage.setItem('autodiag_checks', JSON.stringify(completedChecks));
+      saveJSON('autodiag_checks', completedChecks);
       renderCurrentTab();
     }
 
@@ -766,15 +863,44 @@
       if (q) {
         list = list.filter(m => m.task.toLowerCase().includes(q) || m.interval.toLowerCase().includes(q));
       }
+      // Prossime scadenze calcolate SOLO dagli intervalli in km già nel file.
+      let dueHtml = '';
+      const hasKm = currentVehicle === 'aygo' || currentVehicle === 'punto';
+      if (hasKm && !q) {
+        const km = vehicleKm[currentVehicle];
+        const dues = (MAINTENANCE_DB[currentVehicle] || [])
+          .map(m => ({ m, next: nextDueKm(m.id, km) }))
+          .filter(d => d.next !== null)
+          .map(d => ({ ...d, toGo: d.next - km }))
+          .sort((a, b) => a.toGo - b.toGo);
+        const doneCount = (MAINTENANCE_DB[currentVehicle] || []).filter(m => completedChecks[m.id]).length;
+        dueHtml = `
+          <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 space-y-2" aria-label="Prossime scadenze manutenzione">
+            <p class="text-xs font-bold text-white">Prossime scadenze — ${currentVehicle === 'aygo' ? 'Toyota Aygo X' : 'Fiat Punto 1.2'} a ${formatKm(km)}</p>
+            <p class="text-[11px] text-slate-400">Calcolate solo dagli intervalli in km già presenti in questa app. Le voci "Controllo Prioritario" non hanno un intervallo in km nel file e non sono calcolate qui.</p>
+            <ul class="space-y-1 text-xs">
+              ${dues.map(d => `
+                <li class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-slate-300">${highlight(d.m.task, '')}</span>
+                  <span class="code-font font-bold ${d.toGo <= 2000 ? 'text-amber-400' : 'text-cyan-300'}">${formatKm(d.next)}${d.toGo <= 2000 ? ' — in scadenza, tra ' + d.toGo.toLocaleString('it-IT') + ' km' : ' — tra ' + d.toGo.toLocaleString('it-IT') + ' km'}</span>
+                </li>`).join('')}
+            </ul>
+            <p class="text-[11px] text-slate-400">${doneCount} di ${(MAINTENANCE_DB[currentVehicle] || []).length} voci spuntate come eseguite.</p>
+          </div>`;
+      }
+      const countHtml = q ? `<p role="status" class="text-xs text-slate-300 px-1">${list.length} ${list.length === 1 ? 'voce' : 'voci'} per &quot;${escapeHtml(q)}&quot;</p>` : '';
+      const emptyHtml = list.length === 0 ? `<p class="text-xs text-slate-300 text-center py-4">Nessuna voce di manutenzione per &quot;${escapeHtml(q)}&quot;. <button onclick="clearSearch()" class="text-amber-400 font-bold underline">Cancella ricerca</button></p>` : '';
 
-      container.innerHTML = `
+      container.innerHTML = countHtml + `
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+          ${dueHtml}
           <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
             <div>
               <h4 class="font-bold text-white text-sm">Piano Manutenzione Ordinaria &amp; Straordinaria</h4>
               <p class="text-xs text-slate-400">Spunta gli interventi già verificati o eseguiti (salvato in locale sul dispositivo)</p>
             </div>
           </div>
+          ${emptyHtml}
           <div class="space-y-2">
             ${list.map(item => {
               const checked = !!completedChecks[item.id];
@@ -782,14 +908,14 @@
                 ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
                 : 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30';
               return `
-                <label onclick="toggleCheck('${item.id}')" class="flex items-start gap-3 p-3 rounded-xl border ${checked ? 'bg-emerald-950/20 border-emerald-800/40' : 'bg-slate-950/60 border-slate-800'} cursor-pointer transition">
-                  <input type="checkbox" ${checked ? 'checked' : ''} class="mt-1 w-4 h-4 accent-amber-500 rounded" onclick="event.stopPropagation(); toggleCheck('${item.id}')" />
+                <label class="flex items-start gap-3 p-3 rounded-xl border ${checked ? 'bg-emerald-950/20 border-emerald-800/40' : 'bg-slate-950/60 border-slate-800'} cursor-pointer transition">
+                  <input type="checkbox" ${checked ? 'checked' : ''} aria-label="${escapeHtml(item.task)}" class="mt-1 w-4 h-4 accent-amber-500 rounded" onchange="toggleCheck('${item.id}')" />
                   <div class="flex-1 text-xs">
                     <div class="flex flex-wrap items-center gap-2 mb-1">
                       <span class="font-bold text-slate-200">${item.interval}</span>
                       <span class="px-2 py-0.5 text-[10px] rounded border ${typeBadge}">${item.type}</span>
                     </div>
-                    <p class="${checked ? 'line-through text-slate-500' : 'text-slate-300'}">${item.task}</p>
+                    <p class="${checked ? 'line-through text-slate-500' : 'text-slate-300'}">${highlight(item.task, q)}</p>
                   </div>
                 </label>
               `;
@@ -804,18 +930,21 @@
       if (q) {
         rows = rows.filter(r => r.part.toLowerCase().includes(q) || r.spec.toLowerCase().includes(q));
       }
+      const countHtml = q ? `<p role="status" class="text-xs text-slate-300 px-1">${rows.length} ${rows.length === 1 ? 'coppia' : 'coppie'} per &quot;${escapeHtml(q)}&quot; — tocca un valore per copiarlo</p>` : '';
+      const emptyHtml = rows.length === 0 ? `<p class="text-xs text-slate-300 text-center p-4">Nessuna coppia di serraggio per &quot;${escapeHtml(q)}&quot;. <button onclick="clearSearch()" class="text-amber-400 font-bold underline">Cancella ricerca</button></p>` : '';
 
-      container.innerHTML = `
+      container.innerHTML = countHtml + `
         <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
           <div class="p-4 border-b border-slate-800">
             <h4 class="font-bold text-white text-sm">Tabella Coppie di Serraggio Ufficiali</h4>
             <p class="text-xs text-slate-400">Valori espressi in Newton-metro (Nm) con filettature pulite e asciutte salvo diversa indicazione</p>
           </div>
+          ${emptyHtml}
           <div class="divide-y divide-slate-800">
             ${rows.map(r => `
               <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
-                <span class="font-medium text-slate-200">${r.part}</span>
-                <span class="code-font font-bold text-amber-400 bg-slate-950 px-2.5 py-1 rounded border border-slate-800 self-start sm:self-auto">${r.spec}</span>
+                <span class="font-medium text-slate-200">${highlight(r.part, q)}</span>
+                <button type="button" data-copy="${escapeHtml(r.spec)}" onclick="copyText(this.dataset.copy, 'Coppia copiata')" aria-label="Copia coppia ${escapeHtml(r.spec)} per ${escapeHtml(r.part)}" title="Tocca per copiare" class="code-font font-bold text-amber-400 bg-slate-950 px-2.5 py-1 rounded border border-slate-800 self-start sm:self-auto hover:border-amber-500 transition">${highlight(r.spec, q)}</button>
               </div>
             `).join('')}
           </div>
@@ -828,18 +957,21 @@
       if (q) {
         items = items.filter(e => e.fuse.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q));
       }
+      const countHtml = q ? `<p role="status" class="text-xs text-slate-300 px-1">${items.length} ${items.length === 1 ? 'voce' : 'voci'} per &quot;${escapeHtml(q)}&quot;</p>` : '';
+      const emptyHtml = items.length === 0 ? `<p class="text-xs text-slate-300 text-center p-4">Nessun fusibile o pin per &quot;${escapeHtml(q)}&quot;. <button onclick="clearSearch()" class="text-amber-400 font-bold underline">Cancella ricerca</button></p>` : '';
 
-      container.innerHTML = `
+      container.innerHTML = countHtml + `
         <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
           <div class="p-4 border-b border-slate-800">
             <h4 class="font-bold text-white text-sm">Mappa Fusibili Principali &amp; Pin-Out Diagnostico</h4>
             <p class="text-xs text-slate-400">Riferimenti rapidi per ricerca guasti elettrici e assorbimenti anomali</p>
           </div>
+          ${emptyHtml}
           <div class="divide-y divide-slate-800">
             ${items.map(e => `
               <div class="p-3.5 space-y-1 text-xs">
-                <div class="code-font font-bold text-cyan-400">${e.fuse}</div>
-                <p class="text-slate-300">${e.desc}</p>
+                <button type="button" data-copy="${escapeHtml(e.fuse)}" onclick="copyText(this.dataset.copy, 'Copiato')" aria-label="Copia ${escapeHtml(e.fuse)}" title="Tocca per copiare" class="code-font font-bold text-cyan-400 hover:text-cyan-300 text-left">${highlight(e.fuse, q)}</button>
+                <p class="text-slate-300">${highlight(e.desc, q)}</p>
               </div>
             `).join('')}
           </div>
@@ -866,25 +998,57 @@
       // Aggiorna automaticamente anche i km dell'auto se maggiori
       if (veh.includes('Aygo') && km > vehicleKm.aygo) {
         vehicleKm.aygo = km;
-        localStorage.setItem('autodiag_km', JSON.stringify(vehicleKm));
+        saveJSON('autodiag_km', vehicleKm);
         updateVehicleCardsKm();
         renderSpecsBanner();
       } else if (veh.includes('Punto') && km > vehicleKm.punto) {
         vehicleKm.punto = km;
-        localStorage.setItem('autodiag_km', JSON.stringify(vehicleKm));
+        saveJSON('autodiag_km', vehicleKm);
         updateVehicleCardsKm();
         renderSpecsBanner();
       }
 
       workshopLogs.unshift({ id: Date.now(), veh, km, date, desc });
-      localStorage.setItem('autodiag_logs', JSON.stringify(workshopLogs));
+      saveJSON('autodiag_logs', workshopLogs);
       renderCurrentTab();
     }
 
     function deleteLogEntry(id) {
+      if (!confirm('Eliminare questo intervento dal registro?')) return;
       workshopLogs = workshopLogs.filter(l => l.id !== id);
-      localStorage.setItem('autodiag_logs', JSON.stringify(workshopLogs));
+      saveJSON('autodiag_logs', workshopLogs);
       renderCurrentTab();
+      showToast('Intervento eliminato');
+    }
+
+    function importLogsJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const logs = Array.isArray(data) ? data : data.workshopLogs;
+          if (!Array.isArray(logs)) throw new Error('formato non valido');
+          for (const l of logs) {
+            if (typeof l.veh !== 'string' || typeof l.desc !== 'string' || !l.date) throw new Error('voce non valida');
+          }
+          if (!confirm('Importare ' + logs.length + ' interventi? Il registro attuale verrà sostituito.')) return;
+          workshopLogs = logs.map(l => ({ id: l.id || Date.now() + Math.random(), veh: l.veh, km: Number(l.km) || 0, date: l.date, desc: l.desc }));
+          if (data.vehicleKm && typeof data.vehicleKm === 'object') {
+            if (Number.isFinite(data.vehicleKm.aygo)) vehicleKm.aygo = data.vehicleKm.aygo;
+            if (Number.isFinite(data.vehicleKm.punto)) vehicleKm.punto = data.vehicleKm.punto;
+            saveJSON('autodiag_km', vehicleKm); updateVehicleCardsKm(); renderSpecsBanner();
+          }
+          saveJSON('autodiag_logs', workshopLogs);
+          renderCurrentTab();
+          showToast('Registro importato: ' + workshopLogs.length + ' interventi');
+        } catch (e) {
+          alert('File non valido: controlla che sia il JSON esportato da questa app.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
     }
 
     function exportLogsJSON() {
@@ -893,34 +1057,45 @@
       const a = document.createElement('a');
       a.href = url;
       a.download = 'registro-officina-autodiag.json';
-      a.click();
+      document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
+      showToast('Registro esportato in JSON');
     }
 
-    function renderLogbook(container) {
+    function renderLogbook(container, q) {
       const today = new Date().toISOString().split('T')[0];
       const defaultSelectedKm = currentVehicle === 'punto' ? vehicleKm.punto : vehicleKm.aygo;
 
       container.innerHTML = `
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 class="font-bold text-white text-sm">Registro Lavori &amp; Tagliandi Officina</h4>
               <p class="text-xs text-slate-400">Inserendo un chilometraggio maggiore si aggiorna in automatico anche la scheda veicolo</p>
             </div>
-            <button onclick="exportLogsJSON()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-400 font-semibold">
-              Esporta JSON
-            </button>
+            <div class="flex gap-2">
+              <button onclick="document.getElementById('importLogsInput').click()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-emerald-400 font-semibold">
+                Importa JSON
+              </button>
+              <input type="file" id="importLogsInput" accept="application/json,.json" class="sr-only" aria-label="Importa registro da file JSON" onchange="importLogsJSON(event)" />
+              <button onclick="exportLogsJSON()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-400 font-semibold">
+                Esporta JSON
+              </button>
+            </div>
           </div>
 
           <form onsubmit="addLogEntry(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+            <label for="logVeh" class="sr-only">Veicolo</label>
             <select id="logVeh" onchange="onLogVehicleChange()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
               <option value="Toyota Aygo X 1.0 (2022)" ${currentVehicle === 'aygo' ? 'selected' : ''}>Toyota Aygo X 1.0 (2022)</option>
               <option value="Fiat Punto 1.2 Street (2016)" ${currentVehicle === 'punto' ? 'selected' : ''}>Fiat Punto 1.2 Street (2016)</option>
               <option value="Altro Veicolo">Altro Veicolo</option>
             </select>
-            <input id="logKm" type="number" value="${defaultSelectedKm}" placeholder="Chilometri" required class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <label for="logKm" class="sr-only">Chilometri</label>
+            <input id="logKm" type="number" min="0" value="${defaultSelectedKm}" placeholder="Chilometri" required class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <label for="logDate" class="sr-only">Data intervento</label>
             <input id="logDate" type="date" value="${today}" required class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <label for="logDesc" class="sr-only">Descrizione intervento</label>
             <input id="logDesc" type="text" placeholder="Descrizione intervento, ricambi sostituiti, codici cancellati..." required class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
             <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg px-4 py-2 text-xs transition">
               + Salva Intervento
@@ -928,22 +1103,24 @@
           </form>
 
           <div class="space-y-2">
-            ${workshopLogs.length === 0
-              ? '<p class="text-xs text-slate-500 text-center py-4">Nessun intervento registrato. Compila il modulo sopra per iniziare.</p>'
-              : workshopLogs.map(l => `
+            ${(() => {
+              const shown = q ? workshopLogs.filter(l => (l.veh + ' ' + l.desc + ' ' + l.date).toLowerCase().includes(q)) : workshopLogs;
+              if (workshopLogs.length === 0) return '<p class="text-xs text-slate-500 text-center py-4">Nessun intervento registrato. Compila il modulo sopra per iniziare.</p>';
+              if (shown.length === 0) return `<p class="text-xs text-slate-300 text-center py-4">Nessun intervento per &quot;${escapeHtml(q)}&quot;. <button onclick="clearSearch()" class="text-amber-400 font-bold underline">Cancella ricerca</button></p>`;
+              return (q ? `<p role="status" class="text-xs text-slate-300 px-1">${shown.length} ${shown.length === 1 ? 'intervento' : 'interventi'} per &quot;${escapeHtml(q)}&quot;</p>` : '') + shown.map(l => `
                 <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start justify-between gap-2 text-xs">
                   <div>
                     <div class="flex flex-wrap items-center gap-2 mb-1">
-                      <span class="font-bold text-amber-400">${l.veh}</span>
+                      <span class="font-bold text-amber-400">${escapeHtml(l.veh)}</span>
                       <span class="code-font text-slate-400">${Number(l.km).toLocaleString('it-IT')} km</span>
-                      <span class="text-slate-500">• ${l.date}</span>
+                      <span class="text-slate-500">• ${escapeHtml(l.date)}</span>
                     </div>
-                    <p class="text-slate-200">${l.desc}</p>
+                    <p class="text-slate-200">${highlight(l.desc, q)}</p>
                   </div>
-                  <button onclick="deleteLogEntry(${l.id})" class="text-slate-500 hover:text-red-400 px-2 py-1" title="Elimina">✕</button>
+                  <button onclick="deleteLogEntry(${l.id})" aria-label="Elimina intervento del ${escapeHtml(l.date)}" class="text-slate-400 hover:text-red-400 px-2 py-1" title="Elimina">✕</button>
                 </div>
-              `).join('')
-            }
+              `).join('');
+            })()}
           </div>
         </div>
       `;
@@ -956,8 +1133,9 @@
       const a = document.createElement('a');
       a.href = url;
       a.download = 'index.html';
-      a.click();
+      document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
+      showToast('File index.html scaricato');
     }
 
     function renderOpenSource(container) {
@@ -985,6 +1163,13 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 
     function openInstallModal() { document.getElementById('installModal').classList.remove('hidden'); }
     function closeInstallModal() { document.getElementById('installModal').classList.add('hidden'); }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeKmModal(); closeInstallModal(); }
+    });
+    ['kmModal', 'installModal'].forEach(id => {
+      const m = document.getElementById(id);
+      if (m) m.addEventListener('click', (e) => { if (e.target === m) { closeKmModal(); closeInstallModal(); } });
+    });
 
     // INIZIALIZZAZIONE
     updateVehicleCardsKm();
